@@ -1,107 +1,113 @@
-const API_KEY = "AIzaSyA41MOdaW36aV6eNg2W6smDlNgjp7JRCO8"; 
+// CONFIGURATION
+const API_KEY = "AIzaSyBldIBw5yuI2LxGFGDWuY4NqHsYiiR3Gpo"; 
+const URL = `https://generativelanguage.googleapis.com/v1/models/gemini-2.5-flash:generateContent?key=${API_KEY}`;
 
 let historyData = JSON.parse(localStorage.getItem('medHistory_v3') || '[]');
 let chartInstance = null;
 
-// AUTH MODULE
+// --- LOGIN ---
 function handleLogin() {
-    const nameInput = document.getElementById('username');
-    const name = nameInput.value.trim();
+    const name = document.getElementById('username').value.trim();
+    if(!name) return alert("Enter patient name.");
     
-    if(!name) {
-        alert("Please enter your name to continue.");
-        return;
-    }
-    
-    // Switch Views
     document.getElementById('authSection').style.display = 'none';
     document.getElementById('mainSection').classList.remove('hidden');
+    document.getElementById('chatWrapper').classList.remove('hidden');
     document.getElementById('userDisplay').innerText = name;
     
-    // Initialize Dashboard
     initChart();
     renderLogs();
 }
 
-// AI PREDICTION MODULE
+// --- PREDICTION ENGINE ---
 async function startAIPrediction() {
-    const symptomInput = document.getElementById('symptomInput');
-    const targetDisease = document.getElementById('targetDisease');
+    const input = document.getElementById('symptomInput').value.trim();
+    const target = document.getElementById('targetDisease').value;
     const btn = document.getElementById('predictBtn');
-    const resultBox = document.getElementById('resultArea');
+    
+    if(!input) return alert("Describe symptoms.");
 
-    const input = symptomInput.value.trim();
-    const target = targetDisease.value;
-
-    if(!input) {
-        alert("Please enter symptoms for analysis.");
-        return;
-    }
-
-    // UI Loading State
-    btn.innerText = "Running ML Model...";
+    btn.innerText = "ML Processing...";
     btn.disabled = true;
-    resultBox.classList.add('hidden');
 
-    // Constructing the Prompt
-    const prompt = `Task: Act as a Disease Prediction Engine. 
-    Inputs: Symptoms(${input}), Targeted Domain(${target}).
-    Required Output Format: DiseaseName | ConfidenceScore | 1-SentenceReason.
-    Choose most likely from: Diabetes, Heart Disease, Liver Disease, Pneumonia, Kidney Disease.
-    Example: Diabetes | 92 | Patient shows classic triad of polydipsia, polyuria, and fatigue.`;
+    const prompt = `System: Disease Predictor. Input: ${input}. Target: ${target}. 
+    Provide: DiseaseName | Confidence% | 1-Sentence Reason. 
+    Select from: Diabetes, Heart Disease, Liver Disease, Pneumonia, Kidney Disease.`;
 
     try {
-        // API URL (2026 Stable Model)
-        const url = `https://generativelanguage.googleapis.com/v1/models/gemini-2.5-flash:generateContent?key=${API_KEY}`;
-        
-        const response = await fetch(url, {
+        const response = await fetch(URL, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] })
         });
 
-        if (!response.ok) {
-            const err = await response.json();
-            throw new Error(err.error.message || "Failed to connect to AI");
-        }
-
         const data = await response.json();
-        const aiText = data.candidates[0].content.parts[0].text;
+        const [name, conf, reason] = data.candidates[0].content.parts[0].text.split('|');
+
+        document.getElementById('predictionText').innerText = name.trim();
+        document.getElementById('confidenceText').innerText = conf.trim().replace('%','');
+        document.getElementById('reasonText').innerText = reason.trim();
+        document.getElementById('resultArea').classList.remove('hidden');
+
+        saveData(name.trim(), parseInt(conf));
         
-        // Parse "DiseaseName | ConfidenceScore | Reasoning"
-        const [dName, dConf, dReason] = aiText.split('|');
+        // Auto-message the chatbot
+        addAIChatMessage(`I have analyzed your input. My prediction is ${name.trim()} with ${conf.trim()} confidence. How can I help you understand this?`);
 
-        // Update UI Results
-        document.getElementById('predictionText').innerText = dName.trim();
-        document.getElementById('confidenceText').innerText = dConf.trim().replace('%','');
-        document.getElementById('reasonText').innerText = dReason.trim();
-        
-        resultBox.classList.remove('hidden');
-        resultBox.classList.add('animate-predict');
-
-        // Save Data
-        savePrediction(dName.trim(), parseInt(dConf.trim()));
-
-    } catch (error) {
-        console.error("AI Error:", error);
-        alert("System Error: " + error.message + ". Please verify your API key.");
+    } catch (e) {
+        alert("API Connection Error. Verify your key.");
     } finally {
-        btn.innerText = "Predict Disease";
+        btn.innerText = "PREDICT";
         btn.disabled = false;
     }
 }
 
-// DATA & DASHBOARD MODULE
-function savePrediction(disease, score) {
-    const entry = {
-        id: Date.now(),
-        date: new Date().toLocaleDateString(),
-        disease: disease,
-        score: score
-    };
-    historyData.push(entry);
+// --- CHATBOT ---
+function toggleChat() {
+    document.getElementById('chatWindow').classList.toggle('hidden');
+}
+
+async function sendChatMessage() {
+    const input = document.getElementById('chatInput');
+    const body = document.getElementById('chatBody');
+    const msg = input.value.trim();
+    if (!msg) return;
+
+    body.innerHTML += `<div class="chat-bubble-user">${msg}</div>`;
+    input.value = "";
+    body.scrollTop = body.scrollHeight;
+
+    const loadingId = "ai-" + Date.now();
+    body.innerHTML += `<div id="${loadingId}" class="chat-bubble-ai italic">Thinking...</div>`;
+
+    try {
+        const response = await fetch(URL, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                contents: [{ parts: [{ text: `User is using a Disease Predictor app. Answer this question briefly: ${msg}` }] }]
+            })
+        });
+        const data = await response.json();
+        const aiMsg = data.candidates[0].content.parts[0].text;
+        document.getElementById(loadingId).classList.remove('italic');
+        document.getElementById(loadingId).innerText = aiMsg;
+    } catch (e) {
+        document.getElementById(loadingId).innerText = "Error connecting to AI.";
+    }
+    body.scrollTop = body.scrollHeight;
+}
+
+function addAIChatMessage(msg) {
+    const body = document.getElementById('chatBody');
+    body.innerHTML += `<div class="chat-bubble-ai">${msg}</div>`;
+    body.scrollTop = body.scrollHeight;
+}
+
+// --- STATS & HISTORY ---
+function saveData(disease, score) {
+    historyData.push({ date: new Date().toLocaleDateString(), disease, score });
     localStorage.setItem('medHistory_v3', JSON.stringify(historyData));
-    
     updateChart();
     renderLogs();
 }
@@ -112,24 +118,9 @@ function initChart() {
         type: 'line',
         data: {
             labels: historyData.map(h => h.date),
-            datasets: [{
-                label: 'Risk Confidence %',
-                data: historyData.map(h => h.score),
-                borderColor: '#2563eb',
-                backgroundColor: 'rgba(37, 99, 235, 0.1)',
-                fill: true,
-                tension: 0.4,
-                borderWidth: 3,
-                pointRadius: 4
-            }]
+            datasets: [{ label: 'Risk Score %', data: historyData.map(h => h.score), borderColor: '#2563eb', tension: 0.4, fill: true, backgroundColor: 'rgba(37, 99, 235, 0.05)' }]
         },
-        options: {
-            responsive: true,
-            maintainAspectRatio: false,
-            scales: { 
-                y: { beginAtZero: true, max: 100 } 
-            }
-        }
+        options: { responsive: true, maintainAspectRatio: false }
     });
 }
 
@@ -142,16 +133,15 @@ function updateChart() {
 }
 
 function renderLogs() {
-    const container = document.getElementById('historyLog');
-    if(historyData.length === 0) return;
-    
-    container.innerHTML = historyData.slice().reverse().map(h => `
-        <div class="flex justify-between items-center p-4 bg-slate-50 rounded-2xl border border-slate-100">
-            <div>
-                <p class="font-bold text-slate-700">${h.disease}</p>
-                <p class="text-[10px] text-slate-400 font-bold uppercase">${h.date}</p>
-            </div>
-            <div class="text-blue-600 font-black text-sm">${h.score}%</div>
+    const log = document.getElementById('historyLog');
+    log.innerHTML = historyData.slice(-4).reverse().map(h => `
+        <div class="flex justify-between p-3 bg-slate-50 rounded-xl border border-slate-100">
+            <span class="font-bold text-slate-700">${h.disease}</span>
+            <span class="text-blue-600 font-black">${h.score}%</span>
         </div>
     `).join('');
 }
+
+document.addEventListener('DOMContentLoaded', () => {
+    document.getElementById('chatInput').addEventListener('keypress', (e) => { if(e.key === 'Enter') sendChatMessage(); });
+});
