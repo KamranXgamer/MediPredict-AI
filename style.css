@@ -1,0 +1,30 @@
+/* Glassmorphism Effect */
+.glass { 
+    background: rgba(255, 255, 255, 0.95); 
+    backdrop-filter: blur(10px); 
+}
+
+/* Animations */
+@keyframes pulse-once { 
+    0% { transform: scale(1); } 
+    50% { transform: scale(1.02); } 
+    100% { transform: scale(1); } 
+}
+
+.animate-predict { 
+    animation: pulse-once 0.5s ease-in-out; 
+}
+
+/* Scrollbar Styling for History Log */
+#historyLog::-webkit-scrollbar {
+    width: 6px;
+}
+
+#historyLog::-webkit-scrollbar-track {
+    background: #f1f5f9;
+}
+
+#historyLog::-webkit-scrollbar-thumb {
+    background: #cbd5e1;
+    border-radius: 10px;
+}

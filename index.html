@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MediPredict AI | Disease Prediction System</title>
+    <!-- External Libraries -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="style.css">
+</head>
+<body class="bg-slate-100 min-h-screen font-sans text-slate-900">
+
+    <!-- 1. USER MODULE: LOGIN/REGISTER -->
+    <div id="authSection" class="fixed inset-0 z-50 flex items-center justify-center bg-blue-600 px-4">
+        <div class="bg-white p-8 rounded-3xl shadow-2xl w-full max-w-md text-center">
+            <h2 class="text-4xl font-black text-blue-600 mb-2">MediPredict AI</h2>
+            <p class="text-slate-500 mb-8">Final Year CSE Project Submission</p>
+            
+            <div class="space-y-4">
+                <input type="text" id="username" placeholder="Full Name" 
+                    class="w-full p-4 border-2 border-slate-100 rounded-2xl outline-none focus:border-blue-500 transition-all text-center text-lg">
+                <button onclick="handleLogin()" 
+                    class="w-full bg-blue-600 hover:bg-blue-700 text-white py-4 rounded-2xl font-bold text-lg shadow-lg transition-all active:scale-95">
+                    Login / Register
+                </button>
+            </div>
+            <p class="mt-6 text-xs text-slate-400 font-medium">© 2026 Secure Medical Prediction Interface</p>
+        </div>
+    </div>
+
+    <!-- 2. MAIN DASHBOARD MODULE -->
+    <div id="mainSection" class="hidden">
+        <!-- Navigation -->
+        <nav class="bg-white border-b border-slate-200 p-4 sticky top-0 z-40">
+            <div class="max-w-7xl mx-auto flex justify-between items-center px-4">
+                <h1 class="text-2xl font-black text-blue-600 tracking-tight">⚕️ MediPredict <span class="text-slate-400 font-light text-sm italic underline"></span></h1>
+                <div class="flex items-center gap-4">
+                    <div class="text-right hidden sm:block">
+                        <p class="text-xs text-slate-400 font-bold uppercase">Active User</p>
+                        <p id="userDisplay" class="font-bold text-slate-700"></p>
+                    </div>
+                    <button onclick="location.reload()" class="bg-slate-100 p-2 rounded-lg hover:bg-red-50 hover:text-red-600 transition-colors">
+                        Logout
+                    </button>
+                </div>
+            </div>
+        </nav>
+
+        <div class="max-w-7xl mx-auto p-4 lg:p-8 grid grid-cols-1 lg:grid-cols-12 gap-8">
+            
+            <!-- 3. AI PREDICTION MODULE (Left) -->
+            <div class="lg:col-span-8 space-y-6">
+                <div class="bg-white p-6 lg:p-8 rounded-3xl shadow-sm border border-slate-200">
+                    <h2 class="text-xl font-bold mb-6 flex items-center gap-3">
+                        <span class="w-8 h-8 bg-blue-600 text-white rounded-full flex items-center justify-center text-sm">1</span>
+                        Symptom Analysis & ML Engine
+                    </h2>
+
+                    <textarea id="symptomInput" placeholder="Enter patient symptoms and history here (e.g., 'Chronic fatigue, increased thirst, and frequent urination for 2 weeks')..." 
+                        class="w-full p-5 border-2 border-slate-100 rounded-2xl h-44 mb-6 bg-slate-50 outline-none focus:border-blue-400 transition-all text-lg"></textarea>
+                    
+                    <div class="flex flex-col md:flex-row gap-4 mb-8">
+                        <select id="targetDisease" class="flex-1 p-4 bg-slate-50 border-2 border-slate-100 rounded-2xl outline-none font-semibold">
+                            <option value="Multi-Disease">Full Body Screening (All Models)</option>
+                            <option value="Diabetes">Diabetes Module (Endocrine)</option>
+                            <option value="Heart Disease">Heart Disease Module (Cardiac)</option>
+                            <option value="Liver Disease">Liver Disease Module (Hepatic)</option>
+                            <option value="Kidney Disease">Kidney Disease Module (Renal)</option>
+                            <option value="Pneumonia">Pneumonia Module (Respiratory)</option>
+                        </select>
+                        <button onclick="startAIPrediction()" id="predictBtn" 
+                            class="bg-blue-600 hover:bg-blue-700 text-white px-10 py-4 rounded-2xl font-bold shadow-blue-200 shadow-xl transition-all active:scale-95">
+                            Predict Disease
+                        </button>
+                    </div>
+
+                    <!-- Prediction Results Section -->
+                    <div id="resultArea" class="hidden glass rounded-3xl border-2 border-blue-500 p-8 shadow-2xl">
+                        <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-6">
+                            <div>
+                                <span class="bg-blue-100 text-blue-700 text-xs font-black px-3 py-1 rounded-full uppercase tracking-widest">AI Prediction Results</span>
+                                <h3 id="predictionText" class="text-4xl font-black text-slate-800 mt-2"></h3>
+                                <p id="reasonText" class="text-slate-500 mt-3 max-w-md leading-relaxed"></p>
+                            </div>
+                            <div class="bg-slate-50 p-6 rounded-2xl text-center border border-slate-100 min-w-[140px]">
+                                <p class="text-xs text-slate-400 font-bold uppercase mb-1">Confidence</p>
+                                <p class="text-5xl font-black text-green-500"><span id="confidenceText">0</span><span class="text-2xl">%</span></p>
+                            </div>
+                        </div>
+                        <div class="mt-8 pt-6 border-t border-slate-100 flex items-center gap-3 text-red-500 font-bold text-xs uppercase tracking-tighter">
+                            <span>⚠️ Disclaimer:</span>
+                            <span class="font-normal normal-case text-slate-400">This is an AI-generated prototype for educational purposes and is not a clinical diagnosis.</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 4. DASHBOARD & HISTORY MODULE (Right) -->
+            <div class="lg:col-span-4 space-y-6">
+                <div class="bg-white p-6 rounded-3xl shadow-sm border border-slate-200">
+                    <h2 class="text-lg font-bold mb-6 text-slate-700">Health History Charts</h2>
+                    <div class="h-64">
+                        <canvas id="historyChart"></canvas>
+                    </div>
+                </div>
+
+                <div class="bg-white p-6 rounded-3xl shadow-sm border border-slate-200">
+                    <h2 class="text-lg font-bold mb-4 text-slate-700">Prediction Logs</h2>
+                    <div id="historyLog" class="space-y-3 max-h-60 overflow-y-auto pr-2">
+                        <p class="text-slate-400 text-sm italic">No recent history found...</p>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- Custom Logic -->
+    <script src="app.js"></script>
+</body>
+</html>
